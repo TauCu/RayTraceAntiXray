@@ -91,12 +91,13 @@ public class PacketHandler extends AttachableDuplexHandler {
             }
 
             // Get chunk from weak reference.
+            // Only use it locally to determine the world, the cached copy below must not hold it strongly.
             LevelChunk chunk = chunkBlocks.getChunk();
 
             if (chunk == null) {
                 // The chunk has already been unloaded and garbage collected.
                 // A chunk unload packet will probably follow.
-                // We can ignore this chunk packet.
+                // We can ignore this chunk packet: its blocks are never traced and thus stay hidden.
                 return true;
             }
 

@@ -13,6 +13,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -89,6 +90,8 @@ public final class UpdateBukkitRunnable implements Consumer<ScheduledTask> {
                         return;
                     if (!world.isChunkLoaded(chunkX, chunkZ))
                         return;
+                    if (!isTracedChunkLoaded(serverLevel, capturedResult.chunkBlocks(), chunkX, chunkZ))
+                        return;
 
                     List<Packet<?>> packets = new ArrayList<>();
                     buildPacketsForResult(packets, capturedResult, serverLevel, environment);
@@ -97,10 +100,21 @@ public final class UpdateBukkitRunnable implements Consumer<ScheduledTask> {
                 continue;
             }
 
+            if (!isTracedChunkLoaded(serverLevel, chunkBlocks, chunkX, chunkZ))
+                continue;
+
             buildPacketsForResult(packetsToSend, result, serverLevel, environment);
         }
 
         sendPackets(player, packetsToSend, false);
+    }
+
+    /// True if the chunk that was ray traced is still the chunk loaded at its position.<br>
+    /// False if it was collected, or unloaded or replaced by a reload, so results computed from its stale blocks are dropped.<br>
+    /// Must be called from the thread owning the chunk's region. Never loads the chunk.
+    static boolean isTracedChunkLoaded(ServerLevel serverLevel, ChunkBlocks chunkBlocks, int chunkX, int chunkZ) {
+        LevelChunk tracedChunk = chunkBlocks.getChunk();
+        return tracedChunk != null && serverLevel.getChunkIfLoaded(chunkX, chunkZ) == tracedChunk;
     }
 
     /**
