@@ -68,6 +68,9 @@ public class RayTraceCallable implements Callable<Void> {
             rayTrace(locations, locationsDirty);
         } catch (Throwable t) {
             plugin.getLogger().log(Level.SEVERE, "An error occurred on the RayTraceAntiXray tick thread", t);
+        } finally {
+            // This callable lives as long as the world context, so the cache must not keep a chunk alive between ticks.
+            cachedSectionBlockOcclusionGetter.clearCache();
         }
 
         return null;
@@ -95,16 +98,23 @@ public class RayTraceCallable implements Callable<Void> {
             if (!chunkBlocks.setDirty(false) && !forceRaytrace)
                 continue; // nothing is dirty here
 
-            LevelChunk chunk = chunkBlocks.getChunk();
-            ChunkPos chunkPos = chunk.getPos();
+            long chunkKey = chunkBlocks.getKey();
 
-            int chunkX = chunkPos.x();
+            int chunkX = ChunkPos.getX(chunkKey);
             if (chunkX < chunkXMin || chunkX > chunkXMax) {
                 continue;
             }
 
-            int chunkZ = chunkPos.z();
+            int chunkZ = ChunkPos.getZ(chunkKey);
             if (chunkZ < chunkZMin || chunkZ > chunkZMax) {
+                continue;
+            }
+
+            // Resolve the weakly referenced chunk once for this pass.
+            // If it has been unloaded and collected, skip it: its blocks stay hidden and no results are produced.
+            // The entry is removed by the chunk unload packet or replaced when the chunk is sent again.
+            LevelChunk chunk = chunkBlocks.getChunk();
+            if (chunk == null) {
                 continue;
             }
 
@@ -188,8 +198,6 @@ public class RayTraceCallable implements Callable<Void> {
 
             }
         }
-
-        cachedSectionBlockOcclusionGetter.clearCache();
     }
 
     private boolean shouldRemoveRehide(LevelChunk chunk, int x, int y, int z, boolean checkBypassed) {

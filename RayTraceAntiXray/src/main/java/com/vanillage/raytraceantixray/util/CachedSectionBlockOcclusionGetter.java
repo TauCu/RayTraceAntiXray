@@ -43,6 +43,8 @@ public class CachedSectionBlockOcclusionGetter implements BlockOcclusionGetter {
             cachedChunkZ = chunkZ;
             cachedChunk = null;
 
+            // Only chunks sent to the player are looked up, never the level, so this can't load terrain or touch another region's chunk map.
+            // A chunk that wasn't sent or whose reference was cleared stays null and is treated as occluding (UNLOADED_OCCLUDING).
             long packed = ChunkPos.pack(chunkX, chunkZ);
             ChunkBlocks chunkBlocks = worldContext.getChunk(packed);
             if (chunkBlocks != null)
