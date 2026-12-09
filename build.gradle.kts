@@ -1,10 +1,10 @@
 plugins {
     id("java")
-    id("io.papermc.paperweight.userdev").version("2.0.0-beta.23")
+    id("io.papermc.paperweight.userdev").version("2.0.0-beta.24")
 }
 
 group = "com.vanillage.raytraceantixray"
-version = "1.18.8"
+version = "1.18.9"
 description = "RayTraceAntiXray"
 java.sourceCompatibility = JavaVersion.VERSION_25
 
@@ -17,7 +17,7 @@ repositories {
 
 dependencies {
     //paperweight.foliaDevBundle("26.1.2.build.8-stable")
-    paperweight.paperDevBundle("26.3.build.147-beta")
+    paperweight.paperDevBundle("26.4.build.53-alpha")
 }
 
 java {
